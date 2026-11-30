@@ -10,8 +10,8 @@ name: ci
 # runs and tests every model. A broken model, a broken macro, a broken loader
 # or a broken staging contract all fail here rather than on Monday.
 #
-# The credentialed workflows are ingest.yml (daily), dbt.yml (weekly BigQuery
-# build), and retention.yml (weekly raw-zone report); all three are paused.
+# The credentialed workflows (ingest.yml, dbt.yml, retention.yml) are manual
+# only (workflow_dispatch); their schedules are removed while the repo is parked.
 
 on:
   pull_request:
@@ -30,8 +30,9 @@ jobs:
   leak-check:
     name: leak-check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           # Full history so the script can see the whole tree, not a
           # partial checkout. It scans the working tree, not history.
@@ -43,6 +44,7 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       DBT_PROFILES_DIR: dbt
       # sqlfluff runs the dbt templater from the repo root, and dbt-duckdb
@@ -51,9 +53,9 @@ jobs:
       # workspace. Absolute, as the Makefile also does.
       DUCKDB_PATH: ${{ github.workspace }}/data/sf.duckdb
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -87,10 +89,11 @@ jobs:
   python-tests:
     name: pytest
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -122,6 +125,7 @@ jobs:
   dbt-duckdb:
     name: dbt (duckdb, end to end)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: python-tests
     env:
       DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
@@ -130,9 +134,9 @@ jobs:
       DERIVED_ZONE_DIR: ${{ github.workspace }}/data/derived
       PUBLISH_DIR: ${{ github.workspace }}/published
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -242,7 +246,7 @@ jobs:
 
       - name: Upload compiled SQL
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: compiled-sql
           path: dbt/target/compiled/
@@ -252,12 +256,13 @@ jobs:
   dbt-bigquery-compile:
     name: dbt (bigquery, compile only)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -294,7 +299,7 @@ jobs:
       # stack instead.
       - name: Upload dbt log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: dbt-bigquery-compile-log
           path: dbt/logs/dbt.log

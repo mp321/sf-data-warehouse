@@ -1,19 +1,16 @@
 name: dbt
 
-# Scheduled build against BigQuery, the secondary target (ADR-1).
-# This is the credentialed job and it stays on a schedule, not on pull
-# requests, because it needs repository secrets that fork PRs cannot see.
-# The per-PR gate is .github/workflows/ci.yml, which is credential-free and
-# now covers the BigQuery dialect too by compiling against it.
+# Manual build against BigQuery, the secondary target (ADR-1).
+# Schedule removed while the repo is parked; trigger via workflow_dispatch.
+# Kept off pull requests because it needs repository secrets that fork PRs
+# cannot see. The per-PR gate is .github/workflows/ci.yml, which is
+# credential-free and compiles every model against the BigQuery dialect.
 #
 # The target is named `bigquery`, not `dev`. It was renamed when DuckDB became
 # the default (ADR-1): "dev" stopped describing anything once the target you
 # develop against was the other one.
 
 on:
-  schedule:
-    # 10:23 UTC every Monday, an hour after the daily ingestion window.
-    - cron: "23 10 * * 1"
   workflow_dispatch: {}
 
 permissions:
@@ -22,13 +19,14 @@ permissions:
 jobs:
   dbt:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: dbt
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -44,7 +42,17 @@ jobs:
       - name: Write service account key
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
-        run: printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/sa.json"
+        run: |
+          printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/sa.json"
+          chmod 600 "$RUNNER_TEMP/sa.json"
+          if [ ! -s "$RUNNER_TEMP/sa.json" ]; then
+            echo "::error::GCP_SA_KEY is empty or unset. Settings > Secrets and variables > Actions, and paste the whole of keys/sa.json including the braces."
+            exit 1
+          fi
+          if ! grep -q '"type": *"service_account"' "$RUNNER_TEMP/sa.json"; then
+            echo "::error::GCP_SA_KEY is not a service account key. Paste the entire keys/sa.json file, not a fragment of it."
+            exit 1
+          fi
 
       # No dbt/packages.yml or dependencies.yml exists; add `dbt deps` if packages are introduced.
 
@@ -61,7 +69,7 @@ jobs:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           DBT_PROFILES_DIR: "."
-        run: dbt source freshness
+        run: dbt source freshness --target bigquery
 
       # The key is written to RUNNER_TEMP, which GitHub discards with the
       # runner, but removing it explicitly costs nothing and means a step

@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://mp321.github.io/sf-data-warehouse/tour/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Inside sf-data-warehouse">
-<meta property="og:description" content="Seven public San Francisco datasets, ingested, geocoded and modelled into a tested warehouse that rebuilds from a fresh clone with no cloud account.">
+<meta property="og:description" content="An analytics warehouse over seven public San Francisco datasets, using precomputed H3 and polygon joins across DuckDB and BigQuery.">
 <meta property="og:url" content="https://mp321.github.io/sf-data-warehouse/tour/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -195,28 +195,28 @@ footer p{max-width:none}
 <header class="hero wrap">
   <p class="eyebrow">Analytics engineering case study</p>
   <h1>sf-data-warehouse</h1>
-  <p class="lede">Seven public San Francisco datasets, ingested, geocoded and modelled into a tested warehouse that anyone can rebuild from scratch, with no cloud account and no cost.</p>
+  <p class="lede">Seven public San Francisco datasets ingested into Parquet, geocoded in Python, and modelled with dbt for DuckDB and BigQuery. Local builds run from committed fixtures with no cloud setup.</p>
   <div class="byline"><span>Michael Phipps</span><span>Python, dbt, DuckDB, BigQuery, H3</span><a href="https://github.com/mp321/sf-data-warehouse" target="_blank" rel="noopener">github.com/mp321/sf-data-warehouse</a></div>
-  <p class="state"><span>Run it from a fresh clone:</span><code>make setup &amp;&amp; make ci-build</code></p>
-  <p class="state"><span class="pill">Scheduled jobs paused since 23 Oct 2026</span><span>The local build above still works. <a href="#status">Why it is paused</a></span></p>
+  <p class="state"><span>Build locally:</span><code>make setup &amp;&amp; make ci-build</code></p>
+  <p class="state"><span class="pill">Cloud schedules off since Oct 2026</span><span>Local pipeline and tests still run. <a href="#status">Details</a></span></p>
   <dl class="facts">
-    <div><dt>7</dt><dd>public datasets, every one spatial</dd></div>
-    <div><dt id="f-models">19</dt><dd>dbt models, staging to marts</dd></div>
-    <div><dt id="f-tests">150</dt><dd>dbt tests, all passing</dd></div>
-    <div><dt id="f-pytests">336</dt><dd>Python tests on every pull request</dd></div>
-    <div><dt>2</dt><dd>engines from one codebase: DuckDB and BigQuery</dd></div>
-    <div><dt id="f-adrs">22</dt><dd>decision records, with the options rejected</dd></div>
+    <div><dt>7</dt><dd>public San Francisco datasets</dd></div>
+    <div><dt id="f-models">19</dt><dd>dbt models (staging, intermediate, marts)</dd></div>
+    <div><dt id="f-tests">151</dt><dd>dbt data and spatial tests</dd></div>
+    <div><dt id="f-pytests">336</dt><dd>Python unit and contract tests</dd></div>
+    <div><dt>2</dt><dd>SQL engines: DuckDB and BigQuery</dd></div>
+    <div><dt id="f-adrs">22</dt><dd>architecture decision records</dd></div>
   </dl>
   <nav class="toc" aria-label="Sections">
-    <a href="#map">Count or rate</a><a href="#trace">One case, end to end</a><a href="#lineage">The model graph</a><a href="#decisions">Decisions</a><a href="#checks">How it is checked</a><a href="#status">Status</a>
+    <a href="#map">Counts vs. rates</a><a href="#trace">End-to-end trace</a><a href="#lineage">Model lineage</a><a href="#decisions">Decisions</a><a href="#checks">Verification</a><a href="#status">Status</a>
   </nav>
 </header>
 
 <section id="map" class="wide">
   <div class="wrap" style="margin-inline:0">
-    <p class="eyebrow">The question the marts are built to answer</p>
-    <h2>Count or rate: the ranking flips</h2>
-    <p>Rank neighborhoods by 311 volume and you mostly get a map of where people live. So neighborhood counts ship beside four rates, and H3 cell counts beside three. Switch the measure and watch the order change.</p>
+    <p class="eyebrow">Why rates matter</p>
+    <h2>Raw counts vs. normalized rates</h2>
+    <p>Ranking neighborhoods by raw 311 volume mostly reflects population size. Each neighborhood mart row includes four normalized rates alongside the count, and H3 cell rows include three. Switch the metric below to compare rankings.</p>
   </div>
   <div class="controls">
     <div class="seg" role="group" aria-label="Measure" id="measure">
@@ -249,9 +249,9 @@ footer p{max-width:none}
 
 <section id="lineage" class="wide">
   <div class="wrap" style="margin-inline:0">
-    <p class="eyebrow">Read from dbt's manifest</p>
-    <h2>The model graph</h2>
-    <p>Every source, model and output in the project. Select one to see what it reads and what reads it. Geography arrives as columns from the derived zone, so no model uses a spatial function, which is what lets the same SQL run on both engines.</p>
+    <p class="eyebrow">dbt manifest</p>
+    <h2>Model lineage</h2>
+    <p>Click any source, model, or exposure to trace upstream and downstream dependencies. Because geography arrives as precomputed columns from the derived zone, no dbt model calls a spatial function, keeping SQL identical across DuckDB and BigQuery.</p>
   </div>
   <div class="graphwrap"><div class="graph" id="graph"><svg id="edges" aria-hidden="true"></svg></div></div>
   <div class="detail" id="detail" aria-live="polite"></div>
@@ -259,9 +259,9 @@ footer p{max-width:none}
 
 <section id="decisions" class="wide">
   <div class="wrap" style="margin-inline:0">
-    <p class="eyebrow">From the decision records</p>
-    <h2>Problems that were not obvious up front</h2>
-    <p>Each design choice is written up as a decision record before the work, with the options considered and the costs accepted. Six of them, in brief.</p>
+    <p class="eyebrow">Architecture decision records</p>
+    <h2>Key design tradeoffs</h2>
+    <p>Major design choices, alternatives considered, and accepted tradeoffs are recorded in docs/decisions/. Six core decisions:</p>
   </div>
   <div class="cards" id="cards"></div>
 </section>
@@ -269,7 +269,7 @@ footer p{max-width:none}
 <section id="checks" class="wide">
   <div class="wrap" style="margin-inline:0">
     <p class="eyebrow">Testing and CI</p>
-    <h2>How it is checked</h2>
+    <h2>Verification and CI</h2>
   </div>
   <div class="checks">
     <div>
@@ -278,30 +278,29 @@ footer p{max-width:none}
       <div class="passline" id="passline"></div>
     </div>
     <div>
-      <h3>On every pull request, with no credentials</h3>
+      <h3>Credential-free pull request checks</h3>
       <ul class="checklist" style="margin-top:10px">
-        <li>Credential leak scan, blocking the merge</li>
-        <li><span id="c-pytests">336</span> Python tests over geometry, the dataset registry, the retention proof and the pack generator</li>
-        <li>Raw zone built from committed fixtures, end to end</li>
-        <li>Each ingest run's manifest reconciled against the Parquet it wrote</li>
-        <li>dbt tests: grain, not null, ranges, relationships and three spatial assertions</li>
-        <li>Warehouse dropped and rebuilt from the Parquet zones alone</li>
-        <li>Every model compiled as BigQuery SQL</li>
-        <li>Context pack drift check, plus ruff and sqlfluff</li>
+        <li>Credential leak scan blocking merges on matches</li>
+        <li><span id="c-pytests">336</span> Python tests covering geometry, the dataset registry, retention proofs, and context packs</li>
+        <li>End-to-end fixture ingest and spatial precompute</li>
+        <li>Run-manifest reconciliation against written Parquet</li>
+        <li>dbt tests: grain, not-null, ranges, relationships, and spatial assertions</li>
+        <li>Drop and rebuild DuckDB from the Parquet zones alone</li>
+        <li>BigQuery SQL compilation across every model</li>
+        <li>Context pack drift check, ruff, and sqlfluff</li>
       </ul>
-      <p class="muted" style="font-size:14px">By hand: row-for-row parity between DuckDB and BigQuery. Running both engines found five defects that compiling alone could not.</p>
+      <p class="muted" style="font-size:14px">Manual check: row-for-row staging parity between DuckDB and BigQuery, which caught five cross-engine bugs that compilation alone missed.</p>
     </div>
   </div>
 </section>
 
 <section id="status" class="wrap">
   <p class="eyebrow">Operations</p>
-  <h2>Current status</h2>
+  <h2>Project status</h2>
   <div class="status">
-    <span class="pill">Scheduled jobs paused since 23 Oct 2026</span>
-    <p style="margin:0">Starting 4 October 2026, the city began re-sending more than 120,000 311 records a day, about four times the usual volume. 311 history is never pruned, so the raw zone and the daily run's network reads grew past what the free tier allowed. Bucket data is frozen as of the pause.</p>
-    <p style="margin:0">Two things were behind it. Each daily run downloaded about three times the raw zone, because the storage library padded every read to 5 MiB. That is fixed: measured on a local copy, the same reads now fetch about a fifth of the zone. If re-enabled without a fix, the raw zone would grow without limit.</p>
-    <p style="margin:0">The fix for that is decided and not built. <a id="adr22" target="_blank" rel="noopener">ADR-22</a> stops storing a re-sent 311 row whose only change is a load stamp, which is five rows in six. The schedule stays off until that exists; the project is finished as it stands.</p>
+    <span class="pill">Cloud schedules off since Oct 2026</span>
+    <p style="margin:0">In October 2026, DataSF began re-sending 120,000+ 311 records a day (about 4x normal volume). Because 311 delta history is append-only, daily GCS reads and storage growth outpaced the GCP free tier, so scheduled cloud workflows were paused on 23 Oct 2026 and converted to manual dispatch. Bucket data is frozen as of that date.</p>
+    <p style="margin:0">Read amplification came from gcsfs padding range reads to 5 MiB (about 3x zone size per run) and was fixed in Nov 2026 with exact range reads (0.19x on a local copy). Storage growth remains open: <a id="adr22" target="_blank" rel="noopener">ADR-22</a> outlines skipping load-stamp-only 311 re-sends (about five in six rows) if scheduled ingestion is ever resumed. The repo is parked as a reference project.</p>
   </div>
 </section>
 
@@ -460,10 +459,10 @@ render();
   const t = el('p');
   const span = months === 2 && D.window[0].slice(0, 4) === D.window[1].slice(0, 4)
     ? `In ${monthName(D.window[0]).split(' ')[0]} and ${monthName(D.window[1])}` : `Over ${months} months (${monthName(D.window[0])} to ${monthName(D.window[1])})`;
-  t.append(`${span}, ${first.name} logged the most 311 cases, ${fmtN.format(first.all)}, and ranks ${p.rank.get(first.name)} per resident. ` +
-    `${perFirst.name} ranks ${c.rank.get(perFirst.name)} by count and 1 per resident, because only ${fmtN.format(perFirst.pop)} people live there. ` +
-    (bv ? `Bayview Hunters Point goes from ${c.rank.get(bv.name)} by count to ${p.rank.get(bv.name)} per resident. ` : '') +
-    `Neither ranking is the answer on its own, which is why the marts carry both and the context pack tells a language model never to rank by raw count.`);
+  t.append(`${span}, ${first.name} had the highest raw volume (${fmtN.format(first.all)} cases) but ranked #${p.rank.get(first.name)} per resident. ` +
+    `${perFirst.name} ranked #${c.rank.get(perFirst.name)} by count and #1 per resident due to its small residential population (${fmtN.format(perFirst.pop)}). ` +
+    (bv ? `Bayview Hunters Point shifts from #${c.rank.get(bv.name)} by count to #${p.rank.get(bv.name)} per resident. ` : '') +
+    `Both counts and normalized rates are exposed in the marts so consumers can pick the denominator that fits the question.`);
   f.append(t);
 })();
 
@@ -473,35 +472,35 @@ render();
   const opened = new Date(T.stg[0].replace(' ', 'T'));
   const closed = new Date(T.stg[1].replace(' ', 'T'));
   const day = d => d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
-  $('#trace-intro').textContent = `Case ${T.id}, filed under ${T.stg[4]} (${T.stg[5]}), on ${T.raw.street.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase())} in the ${T.geo[2]}. Reported ${day(opened)}, closed ${day(closed)}. Here is the same case at each layer, with real values from the warehouse.`;
+  $('#trace-intro').textContent = `Case ${T.id} (${T.stg[4]}, ${T.stg[5]}) on ${T.raw.street.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase())} in ${T.geo[2]}, opened ${day(opened)} and closed ${day(closed)}. Below is the record at each layer of the warehouse.`;
   const total = T.methods.filter(m => m[0]).reduce((a, m) => a + m[1], 0);
   const pct = name => Math.round(100 * (T.methods.find(m => m[0] === name) || [0, 0])[1] / total);
   const kv = pairs => { const d = el('dl', 'kv'); for (const [k, v, t] of pairs) { d.append(el('dt', null, k)); const dd = el('dd', null, v); if (t) dd.append(el('span', 't', t)); d.append(dd); } return d; };
   const tags = (tests, adrs) => { const w = el('div', 'tags'); if (tests) w.append(el('span', 'tag', `${tests} tests`)); adrs.forEach(n => w.append(adrLink(n))); return w; };
   const node = id => D.nodes.find(n => n.id === id) || {};
   const steps = [
-    { h: 'Land it untouched', where: 'raw_datasf.raw_311_cases  ·  Parquet raw zone, append only',
-      p: `${T.raw_copies.length} copies of this case landed in the raw zone, carrying API update stamps from ${new Date(T.raw_copies[0]).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} to ${new Date(T.raw_copies.at(-1)).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}. Each is stored exactly as the API sent it, every column a string. Raw is never edited; everything downstream can be rebuilt from it.`,
+    { h: 'Ingest raw strings', where: 'raw_datasf.raw_311_cases  ·  Parquet raw zone, append only',
+      p: `${T.raw_copies.length} versions of this case landed in the raw zone with API update timestamps from ${new Date(T.raw_copies[0]).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} to ${new Date(T.raw_copies.at(-1)).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}. Every column is stored as a string exactly as returned by the API; raw files are never edited so downstream layers stay reproducible.`,
       body: [kv([['service_request_id', `"${T.id}"`, 'string'], ['requested_datetime', `"${T.raw.requested_datetime}"`, 'string'], ['lat', `"${T.raw.lat}"`, 'string'], ['service_name', `"${T.raw.service_name}"`], ['service_subtype', `"${T.raw.service_subtype}"`]])],
       copies: T.raw_copies, adrs: [1, 18] },
-    { h: 'Keep the latest version, cast the types', where: 'stg_datasf__311_cases  ·  view',
-      p: 'The copies collapse to one row: the newest version of each case wins. Columns are renamed and cast, so a timestamp is a timestamp and a coordinate is a number.',
+    { h: 'Deduplicate and cast types', where: 'stg_datasf__311_cases  ·  view',
+      p: 'Staging keeps the latest version of each case by API update timestamp, renames columns, and casts timestamps and coordinates to typed fields.',
       body: [kv([['case_id', T.id], ['opened_at', T.stg[0], 'timestamp'], ['closed_at', T.stg[1], 'timestamp'], ['status', T.stg[2]], ['agency', T.stg[3]], ['latitude', String(T.stg[6]), 'double']]), 'funnel'],
       tests: node('stg_datasf__311_cases').tests, adrs: [] },
-    { h: 'Place it once, in Python', where: 'derived zone  →  stg_spatial__point_geography  ·  view',
-      p: `A Python step computed the case's H3 cells and exact boundaries before any SQL ran, so both engines read plain integers and strings. Its cell lies wholly inside the ${T.geo[2]}, so the cell decided. That covers ${pct('interior_cell')}% of 311 points; the other ${pct('exact_refinement')}% sit in cells that straddle a boundary and get an exact point-in-polygon test.`,
+    { h: 'Precompute H3 cells and boundaries in Python', where: 'derived zone  →  stg_spatial__point_geography  ·  view',
+      p: `Python assigns H3 cells and exact polygon boundaries ahead of SQL, so DuckDB and BigQuery read plain integers and strings. This case sits in a cell wholly inside ${T.geo[2]} (${pct('interior_cell')}% of 311 points); the remaining ${pct('exact_refinement')}% fall in border-straddling cells and run through exact point-in-polygon checks.`,
       body: [kv([['h3_r8', T.geo[0], 'about 460 m'], ['h3_r10', T.geo[1], 'about 66 m'], ['analysis_neighborhood', T.geo[2]], ['supervisor_district_id', T.geo[3]], ['census_block_group_geoid', T.geo[4]], ['assignment_method', T.geo[5]]])],
       tests: node('stg_spatial__point_geography').tests, adrs: [5, 6] },
-    { h: 'One spine for every event', where: 'int_point_activity  ·  view',
-      p: '311 cases, building permits and business registrations reduced to one shape, so both activity marts are built from the same rows.',
+    { h: 'Unify point events', where: 'int_point_activity  ·  view',
+      p: '311 cases, building permits, and business locations share one intermediate event spine feeding both activity marts.',
       body: [kv([['dataset', '311_cases'], ['event_month', T.month], ['category', T.stg[4]], ['analysis_neighborhood', T.geo[2]]])],
       tests: node('int_point_activity').tests, adrs: [] },
-    { h: 'Count it, beside four rates', where: 'mart_activity_by_neighborhood  ·  table',
-      p: `The case is one of ${fmtN.format(T.mart[0])} ${T.stg[4]} cases in the ${T.geo[2]} in ${monthName(T.month.slice(0, 7))}. The row carries the count and a rate against each of four denominators, so nobody has to rank by raw volume.`,
+    { h: 'Aggregate counts and rates', where: 'mart_activity_by_neighborhood  ·  table',
+      p: `This case is one of ${fmtN.format(T.mart[0])} ${T.stg[4]} reports in ${T.geo[2]} during ${monthName(T.month.slice(0, 7))}, stored beside rates per resident, housing unit, business, and sq km.`,
       body: [kv([['event_count', fmtN.format(T.mart[0])], ['events_per_1000_residents', String(T.mart[1])], ['events_per_1000_housing_units', String(T.mart[2])], ['events_per_1000_businesses', String(T.mart[3])], ['events_per_sq_km', String(T.mart[4])]])],
       tests: node('mart_activity_by_neighborhood').tests, adrs: [10] },
-    { h: 'Ship it with its limits', where: 'published/  ·  context pack',
-      p: `The mart is exported as one Parquet file with a manifest, and described in a generated context pack that tells a language model what the warehouse holds and what it must refuse. One of its ${D.pack.refusals} refusals: 311 counts measure who reports, not how the streets are.`,
+    { h: 'Export Parquet and context pack', where: 'published/  ·  context pack',
+      p: `Each mart exports as a single Parquet file with a manifest, paired with a generated context pack documenting schemas, joins, and ${D.pack.refusals} scope limits (for example, 311 counts reflect reports rather than underlying street conditions).`,
       body: [], adrs: [8, 12, 13] },
   ];
   const ol = $('#steps');
@@ -592,12 +591,12 @@ render();
 /* ---------- 4. decisions ---------- */
 (() => {
   const C = [
-    { q: 'A count per area mostly tracks population', d: 'Every count mart carries rate columns beside raw counts: residents, housing units and land area on both, plus businesses on the neighborhood mart.', alt: [], adr: 10 },
-    { q: 'The two engines share no geography function', d: 'BigQuery has no H3 support, so H3 cells are computed once in a separate Python step and stored as BIGINTs that both engines read.', alt: ['The DuckDB h3 extension, called from dbt models', 'Python h3 during ingestion, writing cells into the raw zone'], adr: 5 },
-    { q: 'Exact point-in-polygon is expensive', d: 'Covering cells filter first, and exact refinement runs at precompute time only against the two or three boundaries a cell touches. A test checks the result against an independent oracle.', alt: ['Exact geometry at query time, as first designed', 'Cell-based membership only, with no exact test'], adr: 6 },
-    { q: 'Paging a bulk-refreshed API drops rows silently', d: 'Ordering by update time alone breaks when thousands of rows share a timestamp across a page boundary. Paging uses the total key (updated_at, id), and every run\'s manifest is reconciled against the Parquet it wrote.', alt: [], adr: 18 },
-    { q: 'An append-only zone grows without limit', d: 'The prune deletes a partition only when a later one provably holds every key, or when every missing key is a withdrawal already saved to a ledger and read back. It refuses what it cannot prove.', alt: ['Keep refusing to delete', 'A tolerance on the proof, with nothing else', 'A dbt snapshot for registry history'], adr: 21 },
-    { q: 'A language model given a schema answers questions the data cannot support', d: `A generated context pack carries ${D.pack.refusals} refusals, ${D.pack.disclosures} mandatory disclosures and ${D.pack.examples} executed examples. CI checks the committed pack against a fixture warehouse on every pull request.`, alt: ['CI regenerates the pack and fails on any diff', 'No CI gate, only a pre-commit hook on a machine with the real data'], adr: 13 },
+    { q: 'Raw counts track population', d: 'Count marts include normalized rates alongside totals: per resident, housing unit, and sq km on both marts, plus per business on the neighborhood mart.', alt: [], adr: 10 },
+    { q: 'Cross-engine H3 support', d: 'BigQuery lacks native H3 functions, so H3 cells are precomputed once in Python and stored as BIGINT columns read by both engines.', alt: ['The DuckDB h3 extension, called from dbt models', 'Python h3 during ingestion, writing cells into the raw zone'], adr: 5 },
+    { q: 'Exact point-in-polygon without SQL geometry', d: 'Covering H3 cells filter candidates first; exact point-in-polygon runs at precompute time only on boundary-straddling cells and is checked against an independent oracle.', alt: ['Exact geometry at query time, as first designed', 'Cell-based membership only, with no exact test'], adr: 6 },
+    { q: 'Stable paging on bulk-updated APIs', d: 'Sorting by updated_at alone dropped rows across page boundaries during bulk updates. Paging uses a deterministic (:updated_at, :id) order, and run manifests are reconciled against Parquet output.', alt: [], adr: 18 },
+    { q: 'Safe pruning for snapshot tables', d: 'Pruning deletes an older snapshot partition only after proving a newer partition covers every key, or after recording missing withdrawn keys to a JSON ledger and verifying read-back.', alt: ['Keep refusing to delete', 'A tolerance on the proof, with nothing else', 'A dbt snapshot for registry history'], adr: 21 },
+    { q: 'Guardrails for LLM SQL generation', d: `Generated context packs pair model schemas with ${D.pack.refusals} scope refusals, ${D.pack.disclosures} disclosures, and ${D.pack.examples} verified SQL examples, with schema drift checked in CI.`, alt: ['CI regenerates the pack and fails on any diff', 'No CI gate, only a pre-commit hook on a machine with the real data'], adr: 13 },
   ];
   const wrap = $('#cards');
   for (const c of C) {

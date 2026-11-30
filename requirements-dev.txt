@@ -14,18 +14,9 @@
 # To upgrade: change both, then run `make lint` before committing.
 ruff==0.16.1
 
-# sqlfluff is not pinned here. It has no second copy to disagree with, because
-# the sqlfluff hook resolves it from this file via scripts/sqlfluff-lint.sh
-# rather than pinning its own. A float still means new rules can arrive
-# unannounced; pin it too if that ever costs a debugging session.
-sqlfluff>=3.3
-sqlfluff-templater-dbt>=3.3
-pre-commit>=4.0
-
-# pytest floats, under the rule the two comments above establish rather than
-# by preference. The ruff pin exists because a second copy of ruff lives in
-# .pre-commit-config.yaml and the two must be the same linter; pytest has no
-# second copy, is past 1.0, and does not stabilise new failures in minor
-# releases the way a pre-1.0 linter stabilises new rules. Pin it if a pytest
-# release ever changes the meaning of a test here, and say so in this comment.
-pytest>=8.0
+# sqlfluff, pre-commit and pytest carry major-version ceilings so a fresh
+# clone on a parked repo does not pick up breaking major releases.
+sqlfluff>=3.3,<5.0
+sqlfluff-templater-dbt>=3.3,<5.0
+pre-commit>=4.0,<5.0
+pytest>=8.0,<10.0
