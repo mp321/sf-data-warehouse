@@ -2,7 +2,7 @@
 # repo is not a Python package and adding a pyproject.toml would imply it is.
 
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 exclude = [
     ".venv",
@@ -30,6 +30,7 @@ ignore = [
     # ones that mattered were fixed by making the tail keyword-only.
     "PLR0913",
     "PLR2004",  # magic value comparison: noisy on retry and page-size logic
+    "UP017",    # keep timezone.utc so ingestion/spatial.py keeps its derived_state code stamp
 ]
 
 [lint.isort]

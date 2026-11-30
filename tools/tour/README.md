@@ -11,7 +11,6 @@ manifest and the local warehouse, and committed so a change shows up in review.
 |---|---|
 | Refresh the warehouse and manifest | `make build` |
 | Rebuild the page | `.venv/bin/python -I tools/tour/build.py` |
-| Also write a body-only copy, for hosts that add their own `<html>` wrapper | add `--artifact <path>` |
 
 Reads `data/sf.duckdb` read-only. No network, no credentials.
 

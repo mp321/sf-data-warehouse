@@ -11,11 +11,6 @@ related: [adr-18-the-raw-zone, adr-19-withdrawn-registrations, adr-20-registry-h
 > history, out of scope here, landed separately as ADR-21's withdrawal ledger.
 > Two Done-when boxes stay unticked on purpose.
 
-First of three monthly milestones under the 2026-09-10 career roadmap
-(outside this repo). Written as a stub so the first working session starts
-from a decision rather than a blank page. Every step here is also the
-project's own next step; nothing is added for portfolio reasons alone.
-
 ## Goal
 
 A snapshot dataset's staging model returns the newest partition and nothing
@@ -33,9 +28,7 @@ builds registry history. That work moves to a successor ADR outside the plan
 ADR-19 landed steps 1 to 3 on 2026-09-07 and left step 4, the shared macro,
 unimplemented. Until it lands the marts still return 27 records the city's
 registry no longer holds, the completeness guard gates nothing, and the
-zone's 55 MB/day growth has no next decision to feed. The dbt certification
-sit is planned for late October and its domains (materializations,
-snapshots, exposures, tests) are exactly this work.
+zone's 55 MB/day growth has no next decision to feed.
 
 ## Constraints
 

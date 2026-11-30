@@ -1,5 +1,8 @@
 # Setup guide
 
+> **Status:** scheduled cloud workflows have been paused since 2026-10-23.
+> Everything local still builds and tests on a fresh clone with no credentials.
+
 `CLAUDE.md` is the source of truth on architecture. Where this guide disagrees
 with it, this guide is wrong.
 
@@ -15,7 +18,7 @@ make ci-build     # whole pipeline from committed fixtures. No network, no accou
 ```
 
 If `make ci-build` is green, everything below is optional. You need Python
-3.10 or newer, git and about 2 GB of disk; DuckDB installs as a Python package,
+3.11 or newer, git and about 2 GB of disk; DuckDB installs as a Python package,
 so there is no database server.
 
 ## The pipeline, in order
@@ -39,19 +42,22 @@ stops if it is stale.
 The full target list is in `CLAUDE.md` under "Commands", along with the few
 steps where `make check` and `ci.yml` differ.
 
-## The two targets that need credentials
+## Targets that need credentials
 
-Only `make load-bigquery` and `make build-bigquery`, and they need two
-variables: `GCP_PROJECT_ID`, the project id and not its display name, and
-`GOOGLE_APPLICATION_CREDENTIALS`, an absolute path to a service account JSON
+Four BigQuery targets always require credentials: `make load-bigquery`,
+`make build-bigquery`, `make parity-columns`, and `make parity-check`. They
+need two variables: `GCP_PROJECT_ID`, the project id and not its display name,
+and `GOOGLE_APPLICATION_CREDENTIALS`, an absolute path to a service account JSON
 key. Put both in `.env` (copy `.env.example`) and load them with
 `set -a; source .env; set +a` in each new shell. `keys/` and `.env` are
 gitignored and `make leak-check` blocks a commit carrying either.
 
 Pointing the zones at a bucket needs them too: with `RAW_ZONE_URI` and
-`DERIVED_ZONE_URI` set, `ingest`, `spatial` and `load` read and write GCS with
-the same key. `RAW_ZONE_DIR` beats `RAW_ZONE_URI`, and likewise for the derived
-pair, which keeps `make ci-build` local in a shell that has sourced `.env`.
+`DERIVED_ZONE_URI` set, `ingest`, `spatial`, `load`, `check-derived`,
+`check-runs`, `check-snapshots`, `prune-raw`, and `prune-raw-apply` read and
+write GCS with the same key (as does `make publish PUBLISH_DEST=gs://...`).
+`RAW_ZONE_DIR` beats `RAW_ZONE_URI`, and likewise for the derived pair, which
+keeps `make ci-build` local in a shell that has sourced `.env`.
 
 **Where the bucket layout is documented:** ADR-18 for what the raw zone is and
 what may delete from it, ADR-9 for where the files live and how BigQuery reads
@@ -88,9 +94,11 @@ keep the project inside the always-free tier.
 - **Four repository secrets** for the scheduled workflows: `GCP_PROJECT_ID`,
   `GCP_SA_KEY`, `GCS_BUCKET` (bare name, no `gs://`) and `SOCRATA_APP_TOKEN`.
   `ci.yml` uses none of them and must stay that way.
-- **Watch egress, not storage.** Internet egress is the free-tier limit this
-  project reaches first: 100 GB a month, mostly the daily ingest reading the
-  zone. Set a budget with alerts on forecasted as well as actual spend.
+- **Watch storage and egress.** The 2026-11-16 `exact_range` fix in
+  `ingestion/remote.py` cut daily bucket-zone reads from about 3x to 0.19x of
+  zone size, so 5 GB always-free GCS storage (from unpruned 311 delta churn) is
+  now the binding free-tier limit rather than 100 GB/month egress (ADR-22). Set
+  a budget with alerts on forecasted as well as actual spend.
 
 ## Optional: a Socrata app token
 

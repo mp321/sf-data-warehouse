@@ -43,6 +43,9 @@ h3>=4.0,<5.0
 #                         Installing it anyway leaves an importable gcsfs that
 #                         raises ModuleNotFoundError on
 #                         google.cloud.storage.asyncio at first use.
+#   fsspec                pinned explicitly rather than inherited from gcsfs,
+#                         because ingestion/remote.py and tests/test_remote_reads.py
+#                         import it directly.
 #   google-cloud-storage  pinned explicitly rather than inherited from
 #                         dbt-bigquery, because publish/export.py imports it
 #                         directly and a transitive dependency that a dbt
@@ -51,6 +54,7 @@ h3>=4.0,<5.0
 # fsspec rather than DuckDB's httpfs is a decision, not a default: httpfs needs
 # HMAC interoperability keys, which means a second credential. ADR-9 has the
 # argument and the measurements.
+fsspec>=2025.5,<2026
 gcsfs>=2025.5,<2026
 google-cloud-storage>=2.14,<3.2
 

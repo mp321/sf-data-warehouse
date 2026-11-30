@@ -118,14 +118,10 @@ jobs:
           SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
         run: python ingestion/ingest.py --all
 
-      # Recomputed in full every run rather than carried over. The derived zone
-      # is a pure function of the raw zone plus spatial.py, so keeping a copy
-      # would only create a way for the two to disagree: cells computed by last
-      # week's code are indistinguishable from fresh ones, and the disagreement
-      # would surface as boundary assignments that quietly stopped matching the
-      # boundaries. It costs a few minutes and buys not having to think about
-      # that. It reads the raw zone over the network now, which is the slowest
-      # step in the job; PLAN-5 makes it incremental.
+      # Recomputed incrementally from the raw zone (PLAN-5 step 9, ADR-11):
+      # spatial.py compares raw ingest_date partitions and the code stamp in
+      # ingestion/derived_state.py against the derived manifest and rebuilds
+      # only what changed.
       - name: Precompute H3 cells and boundary membership
         run: python ingestion/spatial.py --all
 
