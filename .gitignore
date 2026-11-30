@@ -80,6 +80,6 @@ Thumbs.db
 
 # ---------------------------------------------------------------------------
 # personal working notes, deliberately not part of the project record. The
-# project's own record is docs/decisions/, docs/plans/ and docs/dev-notes/.
+# project's own record is docs/decisions/ and docs/plans/.
 # ---------------------------------------------------------------------------
 USER-NOTES.md

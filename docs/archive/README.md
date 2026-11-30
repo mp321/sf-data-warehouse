@@ -58,10 +58,3 @@ is history.
 | PLAN-8 remaining-context-packs | The `published` and `bigquery` packs. Closed 2026-08-07 at two packs rather than three; ADR-15 struck the third |
 | PLAN-9 raw-zone-retention | Bound what the two buckets accumulate. Closed 2026-08-07, all eight steps, recorded in ADR-14. Its two loose ends closed 2026-08-09 as ADR-16 and ADR-17, and all three are now restated in ADR-18 |
 | PLAN-10 snapshot-semantics-and-exposures | Snapshot staging restricted to the newest partition, the completeness guard gating the build, exposures. Closed 2026-10-23 with step 7 (a materialization timing) deferred and ADR-20 refused. Recorded in ADR-19; registry history landed separately as ADR-21 |
-
-## What is not here
-
-Dev notes. They are append-only and their archive is
-`docs/dev-notes/ARCHIVE-2026-07.md`, which is a fold rather than a move: the
-findings are preserved verbatim under a heading per date and the chronology is
-dropped. Later notes stay in `docs/dev-notes/` as loose files.

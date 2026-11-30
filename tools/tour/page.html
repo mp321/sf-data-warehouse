@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Inside sf-data-warehouse</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="A guided tour of sf-data-warehouse, an analytics warehouse over seven San Francisco open datasets, built by Michael Phipps.">
 <link rel="canonical" href="https://mp321.github.io/sf-data-warehouse/tour/">
 <meta property="og:type" content="website">
@@ -204,7 +203,7 @@ footer p{max-width:none}
     <div><dt>7</dt><dd>public datasets, every one spatial</dd></div>
     <div><dt id="f-models">19</dt><dd>dbt models, staging to marts</dd></div>
     <div><dt id="f-tests">150</dt><dd>dbt tests, all passing</dd></div>
-    <div><dt id="f-pytests">335</dt><dd>Python tests on every pull request</dd></div>
+    <div><dt id="f-pytests">336</dt><dd>Python tests on every pull request</dd></div>
     <div><dt>2</dt><dd>engines from one codebase: DuckDB and BigQuery</dd></div>
     <div><dt id="f-adrs">22</dt><dd>decision records, with the options rejected</dd></div>
   </dl>
@@ -217,7 +216,7 @@ footer p{max-width:none}
   <div class="wrap" style="margin-inline:0">
     <p class="eyebrow">The question the marts are built to answer</p>
     <h2>Count or rate: the ranking flips</h2>
-    <p>Rank neighborhoods by 311 volume and you mostly get a map of where people live. So every count in the warehouse ships beside four rates. Switch the measure and watch the order change.</p>
+    <p>Rank neighborhoods by 311 volume and you mostly get a map of where people live. So neighborhood counts ship beside four rates, and H3 cell counts beside three. Switch the measure and watch the order change.</p>
   </div>
   <div class="controls">
     <div class="seg" role="group" aria-label="Measure" id="measure">
@@ -282,7 +281,7 @@ footer p{max-width:none}
       <h3>On every pull request, with no credentials</h3>
       <ul class="checklist" style="margin-top:10px">
         <li>Credential leak scan, blocking the merge</li>
-        <li><span id="c-pytests">335</span> Python tests over geometry, the dataset registry, the retention proof and the pack generator</li>
+        <li><span id="c-pytests">336</span> Python tests over geometry, the dataset registry, the retention proof and the pack generator</li>
         <li>Raw zone built from committed fixtures, end to end</li>
         <li>Each ingest run's manifest reconciled against the Parquet it wrote</li>
         <li>dbt tests: grain, not null, ranges, relationships and three spatial assertions</li>
@@ -300,8 +299,8 @@ footer p{max-width:none}
   <h2>Current status</h2>
   <div class="status">
     <span class="pill">Scheduled jobs paused since 23 Oct 2026</span>
-    <p style="margin:0">Since 4 October the city has re-sent more than 120,000 311 records a day, about four times the usual volume. 311 history is never pruned, so the raw zone and the daily run's network reads grew past what the free tier allows. The data is current to the pause.</p>
-    <p style="margin:0">Two things were behind it. Each daily run downloaded about three times the raw zone, because the storage library padded every read to 5 MiB. That is fixed: measured on a local copy, the same reads now fetch about a fifth of the zone. The zone itself still grows without limit.</p>
+    <p style="margin:0">Starting 4 October 2026, the city began re-sending more than 120,000 311 records a day, about four times the usual volume. 311 history is never pruned, so the raw zone and the daily run's network reads grew past what the free tier allowed. Bucket data is frozen as of the pause.</p>
+    <p style="margin:0">Two things were behind it. Each daily run downloaded about three times the raw zone, because the storage library padded every read to 5 MiB. That is fixed: measured on a local copy, the same reads now fetch about a fifth of the zone. If re-enabled without a fix, the raw zone would grow without limit.</p>
     <p style="margin:0">The fix for that is decided and not built. <a id="adr22" target="_blank" rel="noopener">ADR-22</a> stops storing a re-sent 311 row whose only change is a load stamp, which is five rows in six. The schedule stays off until that exists; the project is finished as it stands.</p>
   </div>
 </section>
@@ -593,7 +592,7 @@ render();
 /* ---------- 4. decisions ---------- */
 (() => {
   const C = [
-    { q: 'A count per area mostly tracks population', d: 'Every count mart carries rate columns against four denominators: residents, housing units, businesses and land area.', alt: [], adr: 10 },
+    { q: 'A count per area mostly tracks population', d: 'Every count mart carries rate columns beside raw counts: residents, housing units and land area on both, plus businesses on the neighborhood mart.', alt: [], adr: 10 },
     { q: 'The two engines share no geography function', d: 'BigQuery has no H3 support, so H3 cells are computed once in a separate Python step and stored as BIGINTs that both engines read.', alt: ['The DuckDB h3 extension, called from dbt models', 'Python h3 during ingestion, writing cells into the raw zone'], adr: 5 },
     { q: 'Exact point-in-polygon is expensive', d: 'Covering cells filter first, and exact refinement runs at precompute time only against the two or three boundaries a cell touches. A test checks the result against an independent oracle.', alt: ['Exact geometry at query time, as first designed', 'Cell-based membership only, with no exact test'], adr: 6 },
     { q: 'Paging a bulk-refreshed API drops rows silently', d: 'Ordering by update time alone breaks when thousands of rows share a timestamp across a page boundary. Paging uses the total key (updated_at, id), and every run\'s manifest is reconciled against the Parquet it wrote.', alt: [], adr: 18 },

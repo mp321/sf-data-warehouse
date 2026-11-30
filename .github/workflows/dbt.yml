@@ -46,10 +46,7 @@ jobs:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
         run: printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/sa.json"
 
-      - name: dbt deps
-        env:
-          DBT_PROFILES_DIR: "."
-        run: dbt deps
+      # No dbt/packages.yml or dependencies.yml exists; add `dbt deps` if packages are introduced.
 
       - name: Build and test all models
         env:

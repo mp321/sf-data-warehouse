@@ -3,20 +3,17 @@
 Canonical context for this repo. Read it before answering anything
 architectural. Where README.md or SETUP.md disagree with it, this file wins and
 the other should be corrected. History lives in `docs/decisions/` and
-`docs/dev-notes/`; this file states what is true now.
+`docs/archive/`; this file states what is true now.
 
 ## Working agreement (applies to every session)
 
-- Plans live in `docs/plans/`, decisions in `docs/decisions/`, session notes in
-  `docs/dev-notes/`. When we agree on a plan, write it to `docs/plans/` as a
-  numbered file rather than leaving it in chat. Refer to documents as `ADR-1`
-  and `PLAN-2`; see `docs/README.md` for the conventions.
+- Plans live in `docs/plans/` and decisions in `docs/decisions/`. When we agree
+  on a plan, write it to `docs/plans/` as a numbered file rather than leaving it
+  in chat. Refer to documents as `ADR-1` and `PLAN-2`; see `docs/README.md` for
+  the conventions.
 - ADRs are immutable once accepted. To change a decision, write a new ADR and
   set the old one to `status: superseded` with a `related` pointer. Do not edit
   an accepted ADR's decision text.
-- Plans and dev notes stay separate files. A plan is intent, a dev note is
-  incident. Mixing them makes the plan unexecutable later.
-- End a working session by appending to `docs/dev-notes/YYYY-MM-DD.md`.
 - Never run `git commit`, `git push`, `git merge`, `git rebase`, `git reset`
   or anything else that writes to git history or a remote. Leave every change
   in the working tree and say what is there. Never stage files with `git add`.
@@ -37,7 +34,7 @@ exceed it (dev note 2026-10-23).
 
 ## Stack
 
-- Ingestion: Python 3.10+, `requests`, `pyarrow`, `duckdb`,
+- Ingestion: Python 3.11+, `requests`, `pyarrow`, `duckdb`,
   `google-cloud-bigquery`
 - Geometry: `h3` and `numpy`, in `ingestion/spatial.py` and its modules only.
   Neither engine computes H3; both read precomputed BIGINTs (ADR-5).
@@ -351,7 +348,7 @@ tests/fixtures/     committed JSON so CI runs without network, including real,
 scripts/            leak-check.sh, sqlfluff-lint.sh, check-lint-pins.sh,
                     fake-bq-key.sh, short-snapshot-fixture.py, parity-check.py.
                     Hooks, make and CI all call these rather than restating them.
-docs/               decisions/, plans/, dev-notes/, specs/, archive/, dbt/;
+docs/               decisions/, plans/, specs/, archive/, dbt/, tour/;
                     orientation.md is the short tour. Index in docs/README.md.
 data/raw/, data/derived/   the local zones. Gitignored.
 published/, keys/   the export and service account keys. Gitignored.
@@ -373,11 +370,10 @@ the city. Source yml files are `_<source>__sources.yml`.
    ADR-11, and by ADR-12) and say so at the top. Superseded ADRs are in
    `docs/archive/`.
 3. `docs/plans/`: no plan is open. All ten are done and in `docs/archive/`.
-4. The newest notes in `docs/dev-notes/`.
-5. `vars.pipeline_sources` in `dbt/dbt_project.yml` for what is in scope, then
+4. `vars.pipeline_sources` in `dbt/dbt_project.yml` for what is in scope, then
    `ingestion/raw_zone.py`, `ingest.py` and `load.py`.
-6. `dbt/models/staging/datasf/stg_datasf__311_cases.sql`, the reference model.
-7. For spatial work: the headers of `spatial.py` and `boundaries.py`, then
+5. `dbt/models/staging/datasf/stg_datasf__311_cases.sql`, the reference model.
+6. For spatial work: the headers of `spatial.py` and `boundaries.py`, then
    `stg_spatial__polygon_h3.sql` for the three bridge-table flags, where the
    wrong one is the easiest mistake here. `tests/test_geometry.py` holds the
    contract for points on an edge or a vertex.

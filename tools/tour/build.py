@@ -266,7 +266,6 @@ def main():
     ap.add_argument("--manifest", default=REPO / "dbt/target/manifest.json", type=pathlib.Path)
     ap.add_argument("--out", default=REPO / "docs/tour/index.html", type=pathlib.Path)
     ap.add_argument("--case", default=CASE)
-    ap.add_argument("--artifact", type=pathlib.Path, help="also write a body-only copy here")
     args = ap.parse_args()
 
     con = duckdb.connect(str(args.db), read_only=True)
@@ -299,10 +298,6 @@ def main():
     page = page.replace("/*DATA*/null", json.dumps(data, separators=(",", ":"), default=str))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(page)
-    if args.artifact:
-        head = r"^.*?<head>\s*<meta charset=\"utf-8\">\s*<meta name=\"viewport\"[^>]*>\s*"
-        body = re.sub(head, "", page, count=1, flags=re.S).replace("</head>\n<body>\n", "", 1)
-        args.artifact.write_text(body.rsplit("</body>", 1)[0])
     print(f"{args.out} {len(page) // 1024} KB, map {lo:%Y-%m} to {hi:%Y-%m}, {adrs} ADRs")
 
 

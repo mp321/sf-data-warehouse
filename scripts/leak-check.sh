@@ -37,39 +37,38 @@ if [ "${1:-}" = "--staged" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Patterns. Each entry is "label|extended regex".
-#
-# Two kinds live here: credential shapes (things that look like a secret no
-# matter where they appear) and project-specific shapes (things that are only
-# a secret in this repo).
+# Patterns. Each entry is "mode|label|extended regex", where mode is:
+#   s  case-sensitive (token prefixes, base64/JWT markers, key headers)
+#   i  case-insensitive (env/config assignments, service account emails, URLs)
 # ---------------------------------------------------------------------------
 PATTERNS=(
-    "private key block|-----BEGIN [A-Z ]*PRIVATE KEY-----"
-    "GCP service account json|\"type\"[[:space:]]*:[[:space:]]*\"service_account\""
-    "GCP private_key_id|\"private_key_id\"[[:space:]]*:[[:space:]]*\"[a-f0-9]{20,}\""
-    "GCP api key|AIza[0-9A-Za-z_-]{35}"
-    "GCP oauth client id|[0-9]{10,}-[0-9a-z]{20,}\.apps\.googleusercontent\.com"
-    "AWS access key id|(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}"
-    "AWS secret access key|aws_secret_access_key[[:space:]]*=[[:space:]]*[A-Za-z0-9/+=]{40}"
-    "GitHub token|gh[pousr]_[A-Za-z0-9]{36,}"
-    "Slack token|xox[abprs]-[0-9A-Za-z-]{10,}"
-    "Stripe secret key|sk_live_[0-9a-zA-Z]{24,}"
-    "OpenAI or Anthropic key|(sk-ant-|sk-proj-|sk-)[A-Za-z0-9_-]{32,}"
-    "JWT|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\."
-    "generic assigned secret|(password|passwd|secret|token|api_?key)[[:space:]]*[:=][[:space:]]*[\"'][^\"']{12,}[\"']"
-    "postgres or mysql url with password|(postgres|postgresql|mysql)://[^:[:space:]]+:[^@[:space:]]+@"
+    "s|private key block|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    "s|GCP service account json|\"type\"[[:space:]]*:[[:space:]]*\"service_account\""
+    "s|GCP private_key_id|\"private_key_id\"[[:space:]]*:[[:space:]]*\"[a-f0-9]{20,}\""
+    "s|GCP api key|AIza[0-9A-Za-z_-]{35}"
+    "s|GCP oauth access token|ya29\.[0-9A-Za-z_-]{20,}"
+    "s|GCP oauth client id|[0-9]{10,}-[0-9a-z]{20,}\.apps\.googleusercontent\.com"
+    "i|GCP service account email|[a-z0-9._-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com"
+    "s|AWS access key id|(A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}"
+    "i|AWS secret access key|aws_secret_access_key[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9/+=]{40}[\"']?"
+    "s|GitHub classic token|gh[pousr]_[A-Za-z0-9]{36,}"
+    "s|GitHub fine-grained PAT|github_pat_[A-Za-z0-9_]{22,}"
+    "s|Slack token|xox[abprs]-[0-9A-Za-z-]{10,}"
+    "s|Stripe secret key|sk_live_[0-9a-zA-Z]{24,}"
+    "s|OpenAI or Anthropic key|(sk-ant-|sk-proj-|sk-)[A-Za-z0-9_-]{32,}"
+    "s|JWT|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\."
+    "i|quoted assigned secret|(password|passwd|secret|token|api_?key)[[:space:]]*[:=][[:space:]]*[\"'][^\"']{12,}[\"']"
+    "i|unquoted assigned secret|(password|passwd|secret|token|api_?key)[[:space:]]*[:=][[:space:]]*[^[:space:]\"'#\$<({][A-Za-z0-9_/+=.-]{15,}"
+    "i|url with embedded credentials|(postgres|postgresql|mysql|https?|redis|mongodb(\+srv)?)://[^/:[:space:]\"'<>]+:[^@[:space:]\"'<>]+@"
 )
 
-# Files that are allowed to contain pattern-shaped text: this script defines
-# the patterns, and the docs describe them.
+# Files that are allowed to contain pattern-shaped text. Narrowed to specific
+# files rather than whole folders so docs/ and CLAUDE.md are still scanned.
 #
-# scripts/fake-bq-key.sh is the one that needs justifying. It writes the literal
-# `"type": "service_account"`, so it matches, but it holds no key: it generates
-# 2048 bits of local RSA at run time and writes the result outside the repo,
-# where the file list above never looks. It authorises nothing and exists only
-# so that `make compile-bigquery` does not need real credentials. Read its
-# header before deciding this line is a shortcut.
-ALLOWLIST_REGEX='^(scripts/leak-check\.sh|scripts/fake-bq-key\.sh|\.pre-commit-config\.yaml|docs/.*|CLAUDE\.md)$'
+# scripts/fake-bq-key.sh writes the literal `"type": "service_account"`, so it
+# matches, but it holds no key: it generates 2048 bits of local RSA at run time
+# outside the repo. Read its header before deciding this entry is a shortcut.
+ALLOWLIST_REGEX='^(scripts/leak-check\.sh|scripts/fake-bq-key\.sh)$'
 
 # ---------------------------------------------------------------------------
 # Build the file list
@@ -103,11 +102,15 @@ FOUND=0
 
 # ---------------------------------------------------------------------------
 # Check 1: files that should never exist in the tree at all, by name.
-# A key file is a problem whether or not we can parse its contents.
+# Aligned with .gitignore secret patterns. A key file is a problem whether or
+# not we can parse its contents.
 # ---------------------------------------------------------------------------
 for f in "${FILES[@]}"; do
     case "$f" in
-        keys/*|*/keys/*|.env|*/.env|*sa.json|*service-account*.json|*credentials*.json|*.pem|*.p12|*.pfx)
+        .env.example|*/.env.example)
+            continue
+            ;;
+        keys/*|*/keys/*|.env|*/.env|.env.*|*/.env.*|*sa.json|*service-account*.json|*credentials*.json|*client_secret*.json|gha-creds-*.json|*.pem|*.p12|*.pfx|*.key)
             echo "${RED}LEAK${RESET} forbidden filename: ${f}"
             FOUND=1
             ;;
@@ -118,8 +121,14 @@ done
 # Check 2: content patterns.
 # ---------------------------------------------------------------------------
 for entry in "${PATTERNS[@]}"; do
-    label="${entry%%|*}"
-    regex="${entry#*|}"
+    mode="${entry%%|*}"
+    rest="${entry#*|}"
+    label="${rest%%|*}"
+    regex="${rest#*|}"
+    grep_flags="-InE"
+    if [ "$mode" = "i" ]; then
+        grep_flags="-IniE"
+    fi
 
     for f in "${FILES[@]}"; do
         [ -f "$f" ] || continue
@@ -129,7 +138,7 @@ for entry in "${PATTERNS[@]}"; do
         # -e and -- are load bearing: the private key pattern begins with
         # "-----", which grep otherwise parses as options, so the single
         # most important pattern in this list silently never matches.
-        if matches=$(grep -InE -e "$regex" -- "$f" 2>/dev/null); then
+        if matches=$(grep "$grep_flags" -e "$regex" -- "$f" 2>/dev/null); then
             while IFS= read -r line; do
                 lineno="${line%%:*}"
                 echo "${RED}LEAK${RESET} ${label}: ${f}:${lineno}"
@@ -143,7 +152,7 @@ done
 # Check 3: a .gitignore that ignores itself. It then never gets committed, so
 # a fresh clone has no ignore rules and nothing stops keys/sa.json being added.
 # ---------------------------------------------------------------------------
-if [ -f .gitignore ] && grep -qxE '\.gitignore' .gitignore; then
+if [ -f .gitignore ] && grep -qE '^/?\.gitignore[[:space:]]*$' .gitignore; then
     echo "${RED}LEAK${RESET} .gitignore ignores itself, so it will not be committed and a fresh clone will have no ignore rules"
     FOUND=1
 fi

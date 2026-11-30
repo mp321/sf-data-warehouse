@@ -7,7 +7,6 @@
 | `decisions/` | 14 active ADRs (ADR-22 accepted, not implemented), plus ADR-2 and ADR-7, superseded but kept here because `prose.yml` cites them and the citation resolver looks only here |
 | `plans/` | the template only. All ten plans are done and archived |
 | `specs/` | `context-pack.md`, the contract the generated packs are built against |
-| `dev-notes/` | dated session notes from 2026-08-09, plus `ARCHIVE-2026-07.md` for everything before |
 | `archive/` | superseded ADRs (3, 4, 14, 16, 17, 20), the ten closed plans, and an index of what replaced each |
 
 | ADR | Status |
@@ -56,7 +55,6 @@ and the session that consumes it deletes it.
 |---|---|---|---|
 | `plans/` | `plan-<n>-<slug>.md` | Intent: what we will do, in what order | Yes, until `status: done` |
 | `decisions/` | `adr-<n>-<slug>.md` | One architectural decision, its alternatives and consequences | No, once accepted |
-| `dev-notes/` | `YYYY-MM-DD.md` | Session log: what happened | Append only |
 | `specs/` | `<slug>.md` | The contract a generated artifact is built against | Yes |
 | `archive/` | as they were | Superseded ADRs and closed plans | No |
 
@@ -65,14 +63,8 @@ decision and is immutable, because the record of what we believed is the
 point. A spec describes something still being built and is amended when that
 thing has to change.
 
-**Plans and dev notes stay separate.** A plan is intent and a dev note is
-incident. Folding what happened into the plan makes it unexecutable: a later
-reader cannot tell which lines are still instructions.
-
 **Archiving is a move, not a rewrite.** Superseded ADRs and closed plans go to
-`archive/` with their text untouched. Dev notes are folded instead:
-`ARCHIVE-2026-07.md` keeps every finding verbatim under a heading per date,
-and anything still true about running code went to `CLAUDE.md`.
+`archive/` with their text untouched.
 
 ## Numbering and referencing
 
@@ -102,8 +94,6 @@ date: YYYY-MM-DD
 related: []
 ---
 ```
-
-Dev notes carry none. The filename is the date.
 
 ## Style
 

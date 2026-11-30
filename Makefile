@@ -121,7 +121,7 @@ setup: ## Create venv, install deps, install dbt packages and git hooks
 	$(PIP) install -r requirements.txt
 	$(PIP) install -r requirements-dev.txt
 	mkdir -p $(RAW_DIR)
-	cd $(DBT_DIR) && $(DBT) deps || true
+	@if [ -f $(DBT_DIR)/packages.yml ] || [ -f $(DBT_DIR)/dependencies.yml ]; then cd $(DBT_DIR) && $(DBT) deps; fi
 	$(VENV)/bin/pre-commit install || echo "pre-commit hook not installed (not a git repo?)"
 	@chmod +x scripts/leak-check.sh
 	@echo ""

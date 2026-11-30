@@ -24,7 +24,7 @@ graph and the main decisions.
 | **Spatial** | About 610k points placed in 733 boundaries, in Python rather than SQL. |
 | **Published** | One Parquet file per mart, plus a manifest. |
 | **LLM-ready** | A generated context pack tells a model what the data holds and what to refuse. |
-| **Documented** | 22 ADRs (14 active), 10 closed plans and a session log. |
+| **Documented** | 22 ADRs (14 active), 10 closed plans. |
 
 ## Quickstart
 
@@ -35,7 +35,7 @@ make ci-build    # the whole pipeline from committed fixtures: no network, no ac
 make check       # most of the pull request gate
 ```
 
-Needs Python 3.10 or newer, git and about 2 GB of disk. For live data, run
+Needs Python 3.11 or newer, git and about 2 GB of disk. For live data, run
 `make all`: it needs network access and still no credentials.
 [SETUP.md](SETUP.md) covers Google Cloud, which only BigQuery and a bucket
 zone need.
@@ -223,7 +223,7 @@ tools/tour/         builds docs/tour/, the page GitHub Pages serves
 context-pack/       the generated packs, committed so model changes show in PRs
 tests/              pytest, plus fixtures so CI needs no network
 scripts/            leak check, lint wrappers, the BigQuery parity check
-docs/               decisions, specs, dev notes, archive
+docs/               decisions, specs, archive, dbt, tour
 .github/workflows/  ci.yml on every PR; ingest, dbt and retention on a
                     schedule, all three paused
 ```
@@ -239,7 +239,6 @@ docs/               decisions, specs, dev notes, archive
 | One decision, with the alternatives rejected and the costs accepted | [docs/decisions/](docs/decisions/), indexed in [docs/README.md](docs/README.md) |
 | Mart rules and denominators | [dbt/models/marts/README.md](dbt/models/marts/README.md) |
 | The model graph and column types without building anything | [docs/dbt/](docs/dbt/) |
-| What broke and how it was diagnosed | [docs/dev-notes/](docs/dev-notes/) |
 | Closed plans and superseded ADRs | [docs/archive/](docs/archive/) |
 
 `CLAUDE.md` is the canonical architecture summary and the working agreement
@@ -259,9 +258,7 @@ job's network reads outgrew the free tier.
 | The raw zone grows without limit: 907 MB of 311 history against a 5 GB free tier | Decided, not built. [ADR-22] is accepted: stop storing 311 rows re-sent with only a new load stamp |
 
 The repo is finished as it stands and is not maintained. Resuming the schedule
-means building [ADR-22] first. The measurements are in
-[docs/dev-notes/2026-10-23.md](docs/dev-notes/2026-10-23.md) and
-[2026-11-16.md](docs/dev-notes/2026-11-16.md).
+means building [ADR-22] first.
 
 Open, none scheduled:
 

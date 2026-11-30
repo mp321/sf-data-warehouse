@@ -10,8 +10,8 @@ name: ci
 # runs and tests every model. A broken model, a broken macro, a broken loader
 # or a broken staging contract all fail here rather than on Monday.
 #
-# The credentialed work stays on its schedule: ingest.yml (daily) and dbt.yml
-# (weekly build against BigQuery).
+# The credentialed workflows are ingest.yml (daily), dbt.yml (weekly BigQuery
+# build), and retention.yml (weekly raw-zone report); all three are paused.
 
 on:
   pull_request:
@@ -85,7 +85,7 @@ jobs:
         run: sqlfluff lint dbt/models dbt/tests --processes 4
 
   python-tests:
-    name: pytest (geometry, registry)
+    name: pytest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -141,9 +141,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: dbt deps
-        working-directory: dbt
-        run: dbt deps
+      # No dbt/packages.yml or dependencies.yml exists; add `dbt deps` if packages are introduced.
 
       # Same code path as production ingestion; only the transport differs.
       # See tests/fixtures/README.md for what the fixtures deliberately
@@ -227,7 +225,7 @@ jobs:
       - name: Check the committed published pack against the export
         run: python tools/context_pack/generate.py --target published --check
 
-      # Proves the claim in the Makefile and in ADR-4: the zones are the
+      # Proves the claim in the Makefile and in ADR-18: the zones are the
       # source of truth, so dropping the warehouse entirely and reloading
       # reproduces every model. If this step ever fails, something has crept
       # into the warehouse that the zones cannot regenerate.
@@ -268,9 +266,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: dbt deps
-        working-directory: dbt
-        run: dbt deps
+      # No dbt/packages.yml or dependencies.yml exists; add `dbt deps` if packages are introduced.
 
       # Renders every model as BigQuery SQL with no warehouse and no secrets,
       # which is what catches DuckDB-only syntax that the end-to-end job above
