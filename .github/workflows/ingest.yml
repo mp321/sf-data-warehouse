@@ -1,8 +1,9 @@
 name: ingest
 
-# Daily ingestion. Three steps: pull Socrata into the Parquet raw zone,
-# recompute the derived zone from it, then point BigQuery at both. Every step
-# needs credentials now, because the zones are in GCS (ADR-9).
+# Manual cloud ingestion (schedule removed; trigger via workflow_dispatch).
+# Three steps: pull Socrata and TIGERweb into the Parquet raw zone, recompute
+# the derived zone from it, then point BigQuery at both. Every step needs
+# credentials because the zones are in GCS (ADR-9).
 #
 # THE RUNNER HOLDS NOTHING. It does not need to. The zones are bucket prefixes,
 # named by RAW_ZONE_URI and DERIVED_ZONE_URI below, so ingest.py reads the
@@ -30,10 +31,6 @@ name: ingest
 # no copy of the raw bytes and no replace-on-load rewrite.
 
 on:
-  schedule:
-    # 09:17 UTC daily. Odd minute on purpose: exact-hour crons queue
-    # behind everyone else's on GitHub's shared runners.
-    - cron: "17 9 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -60,7 +57,7 @@ jobs:
       # exports it through $GITHUB_ENV instead, which reaches every later step
       # and keeps the key in RUNNER_TEMP rather than in the workspace.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       # Checked here rather than trusted, for the same reason as the key check
       # below and after the same kind of failure. With the secret unset the
@@ -82,9 +79,11 @@ jobs:
               ;;
           esac
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
         run: pip install -r requirements.txt
@@ -103,6 +102,7 @@ jobs:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
         run: |
           printf '%s' "$GCP_SA_KEY" > "$RUNNER_TEMP/sa.json"
+          chmod 600 "$RUNNER_TEMP/sa.json"
           if [ ! -s "$RUNNER_TEMP/sa.json" ]; then
             echo "::error::GCP_SA_KEY is empty or unset. Settings > Secrets and variables > Actions, and paste the whole of keys/sa.json including the braces."
             exit 1

@@ -1,12 +1,13 @@
-# Runtime dependencies.
+# Runtime dependencies. Every package carries a major-version ceiling so a
+# fresh clone on a parked repo stays reproducible across Python 3.11+.
 #
 # Two dbt adapters on purpose, per ADR 0001: DuckDB is the canonical engine
 # and BigQuery is the secondary one. Both are needed because model SQL must
 # compile on both.
 
-requests>=2.31
-google-cloud-bigquery>=3.14
-google-api-core>=2.11
+requests>=2.32.4,<3.0
+google-cloud-bigquery>=3.14,<4.0
+google-api-core>=2.11,<3.0
 
 # Upper bounds are load bearing. A bare ">=1.8" resolves to a dbt-core 2.0
 # alpha whose build downloads a wheel from GitHub releases during metadata
@@ -20,8 +21,8 @@ dbt-duckdb>=1.8,<2.0
 # pyarrow writes the raw zone; duckdb reads it. Both are direct dependencies
 # of ingestion/ now, not just of dbt-duckdb, so they are pinned here rather
 # than inherited. See ingestion/raw_zone.py for why the two split that way.
-pyarrow>=15.0
-duckdb>=1.0
+pyarrow>=15.0,<26.0
+duckdb>=1.0,<2.0
 
 # H3, and the reason it is here rather than as a DuckDB extension. BigQuery
 # has no H3 support of any kind, so an H3 call in a dbt model cannot compile
@@ -65,11 +66,11 @@ google-cloud-storage>=2.14,<3.2
 # and a transitive dependency that a dbt upgrade could drop is not a dependency.
 # This is also what makes the ingest.yml runner, which installs this file and
 # not requirements-dev.txt, able to read the registry at all.
-pyyaml>=6.0
+pyyaml>=6.0,<7.0
 
 # numpy is already present transitively via pyarrow, and is pinned here
 # because ingestion/geometry.py imports it directly for the vectorised
 # point-in-polygon test. Point by point in pure Python that step took
 # minutes; batched through numpy it takes seconds, which is the difference
 # between exact boundary assignment being affordable and not.
-numpy>=1.24
+numpy>=1.24,<3.0

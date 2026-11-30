@@ -125,6 +125,10 @@ models:
       - unique:
           arguments:
             column_name: "boundary_set || '|' || boundary_id || '|' || resolution || '|' || h3_cell"
+      - unique_combination:
+          arguments:
+            columns: [boundary_set, resolution, h3_cell]
+            where: "is_primary = true"
 
   - name: stg_spatial__h3_population
     description: >

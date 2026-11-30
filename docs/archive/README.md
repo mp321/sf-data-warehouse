@@ -12,7 +12,7 @@ archived one is doing its job.
 
 | Was | Replaced by |
 |---|---|
-| ADR-3 dataset scope: four datasets around a headline question about city spending | ADR-7, then ADR-10. Two supersessions ago. Its one live line, why the budget-to-311 crosswalk was never built, is in README.md under "What it does not do" |
+| ADR-3 dataset scope: four datasets around a headline question about city spending | ADR-7, then ADR-10. Two supersessions ago. Its one live line, why the budget-to-311 crosswalk was never built, is in README.md under "Scope limits" |
 | ADR-4 raw zone layout, and loading as a separate step | ADR-9 on where the files are and how BigQuery reads them, and ADR-18 on everything else. ADR-18 restates the layout, the all-STRING contract, the run manifests, the watermark and the append-only rule, so ADR-9's "read ADR-4 first" now means read ADR-18 |
 | ADR-14 raw zone retention: a superseded snapshot partition may be deleted | ADR-18, which restates it. Moved here 2026-10-23 |
 | ADR-16 a cut dataset leaves the zone by hand | ADR-18, which restates it. Moved here 2026-10-23 |
